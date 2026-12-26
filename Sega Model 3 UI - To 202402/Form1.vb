@@ -3340,6 +3340,13 @@ Public Class Form1
     ' REMOTE STREAM PLAY INTEGRATION
     ' =========================================================================
 
+    ' Remoteタブは無効(タブを押しても開かない)。戻すときはTrueにする
+    Private ReadOnly RemoteTabEnabled As Boolean = False
+
+    Private Sub TabControl1_Selecting(sender As Object, e As TabControlCancelEventArgs) Handles TabControl1.Selecting
+        If e.TabPage Is TabPage7 AndAlso Not RemoteTabEnabled Then e.Cancel = True
+    End Sub
+
     Private Sub TabControl1_SelectedIndexChanged(sender As Object, e As EventArgs) Handles TabControl1.SelectedIndexChanged
         If TabControl1.SelectedTab Is TabPage7 Then
             Dim res = MessageBox.Show("Discord 認証が必要ですが本当に開きますか？", "確認", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
