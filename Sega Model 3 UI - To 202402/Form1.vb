@@ -212,6 +212,7 @@ Public Class Form1
             GameData.Columns.Add("Step", GetType(String))
             GameData.Columns.Add("A-E", GetType(String))
             GameData.Columns.Add("Inputs", GetType(String))
+            GameData.Columns.Add("Platform", GetType(String))
             DT_Roms.Columns.Add("name", GetType(String))
 
             LoadGameXml()
@@ -253,6 +254,9 @@ Public Class Form1
                 Case 5
                     C5_Sort_F = Not (C5_Sort_F)
                     Header5.PerformClick()
+                Case 6
+                    C6_Sort_F = Not (C6_Sort_F)
+                    SortByPlatform()
                 Case Else
             End Select
             LoadResolution()
@@ -682,6 +686,7 @@ Public Class Form1
     Dim Columns3Width As StringBuilder = New StringBuilder(300)
     Dim Columns4Width As StringBuilder = New StringBuilder(300)
     Dim Columns5Width As StringBuilder = New StringBuilder(300)
+    Dim Columns6Width As StringBuilder = New StringBuilder(300)
 
     Dim Columns0_i As Integer
     Dim Columns1_i As Integer
@@ -689,6 +694,7 @@ Public Class Form1
     Dim Columns3_i As Integer
     Dim Columns4_i As Integer
     Dim Columns5_i As Integer
+    Dim Columns6_i As Integer
 
     Dim C0_Sort_F As Boolean = False
     Dim C1_Sort_F As Boolean = False
@@ -696,6 +702,7 @@ Public Class Form1
     Dim C3_Sort_F As Boolean = False
     Dim C4_Sort_F As Boolean = False
     Dim C5_Sort_F As Boolean = False
+    Dim C6_Sort_F As Boolean = False
 
     Dim Last_Sort As Integer = 0
     Dim Onece As Boolean = False
@@ -854,11 +861,18 @@ Public Class Form1
             Dim version = game.SelectSingleNode("identity/version")?.InnerText
             Dim romName = game.Attributes("name")?.Value
             Dim stepping = game.SelectSingleNode("hardware/stepping")?.InnerText
+            Dim platform = game.SelectSingleNode("hardware/platform")?.InnerText
 
             Dim inputs = game.SelectNodes("hardware/inputs/input")
-            Dim inputTypes_bin = String.Join(", ", inputs.Cast(Of XmlNode)().Select(Function(input) input.Attributes("type")?.Value))
-            Dim inputTypes() As String = inputTypes_bin.Split(",")
-            GameData.Rows.Add(title, version, romName, stepping, "", inputTypes(1).Trim)
+            ' 1つ目は共通入力(common)、2つ目がゲーム固有の入力。Real3D PRO-1000のように入力の定義がないゲームもある
+            Dim inputType As String = ""
+            If inputs.Count > 1 Then
+                inputType = inputs(1).Attributes("type")?.Value
+            ElseIf inputs.Count = 1 Then
+                inputType = inputs(0).Attributes("type")?.Value
+            End If
+            ' 項目がないゲームは空文字にする(DBNullのままだとセルのクリックで例外になる)
+            GameData.Rows.Add(If(title, ""), If(version, ""), If(romName, ""), If(stepping, "").Trim, "", If(inputType, "").Trim, If(platform, "").Trim)
             'ComboBox1.Items.Add(title)
         Next
     End Sub
@@ -920,6 +934,8 @@ Public Class Form1
         DataGridView1.Columns(3).Width = Columns3_i
         DataGridView1.Columns(4).Width = Columns4_i
         DataGridView1.Columns(5).Width = Columns5_i
+        DataGridView1.Columns(6).Width = Columns6_i
+        DataGridView1.Columns(6).DisplayIndex = 1   ' Gamesの右隣に表示(列番号は6のまま)
         DataGridView1.Columns(4).DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter
         DataGridView1.Columns(4).HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter
         For Each c As DataGridViewColumn In DataGridView1.Columns
@@ -942,6 +958,7 @@ Public Class Form1
             Columns3_i = DataGridView1.Columns(3).Width
             Columns4_i = DataGridView1.Columns(4).Width
             Columns5_i = DataGridView1.Columns(5).Width
+            If DataGridView1.Columns.Count > 6 Then Columns6_i = DataGridView1.Columns(6).Width
         End If
 
     End Sub
@@ -1022,6 +1039,7 @@ Public Class Form1
             Dim C3_F As StringBuilder = New StringBuilder(300)
             Dim C4_F As StringBuilder = New StringBuilder(300)
             Dim C5_F As StringBuilder = New StringBuilder(300)
+            Dim C6_F As StringBuilder = New StringBuilder(300)
 
             Dim Last_Sort_s As StringBuilder = New StringBuilder(300)
             Dim Last_Selected_s As StringBuilder = New StringBuilder(300)
@@ -1121,6 +1139,7 @@ Public Class Form1
             GetPrivateProfileString(" Supermodel3 UI ", "Columns3Width", CStr(50), Columns3Width, 15, iniFileName)
             GetPrivateProfileString(" Supermodel3 UI ", "Columns4Width", CStr(50), Columns4Width, 15, iniFileName)
             GetPrivateProfileString(" Supermodel3 UI ", "Columns5Width", CStr(120), Columns5Width, 15, iniFileName)
+            GetPrivateProfileString(" Supermodel3 UI ", "Columns6Width", CStr(150), Columns6Width, 15, iniFileName)
 
             GetPrivateProfileString(" Supermodel3 UI ", "Columns0Sort", "False", C0_F, 15, iniFileName)
             GetPrivateProfileString(" Supermodel3 UI ", "Columns1Sort", "False", C1_F, 15, iniFileName)
@@ -1128,6 +1147,7 @@ Public Class Form1
             GetPrivateProfileString(" Supermodel3 UI ", "Columns3Sort", "False", C3_F, 15, iniFileName)
             GetPrivateProfileString(" Supermodel3 UI ", "Columns4Sort", "False", C4_F, 15, iniFileName)
             GetPrivateProfileString(" Supermodel3 UI ", "Columns5Sort", "False", C5_F, 15, iniFileName)
+            GetPrivateProfileString(" Supermodel3 UI ", "Columns6Sort", "False", C6_F, 15, iniFileName)
 
             GetPrivateProfileString(" Supermodel3 UI ", "LastSort", CStr(0), Last_Sort_s, 15, iniFileName)
             GetPrivateProfileString(" Supermodel3 UI ", "LastSelectedRow", CStr(0), Last_Selected_s, 15, iniFileName)
@@ -1206,6 +1226,7 @@ Public Class Form1
             Columns3_i = Integer.Parse(Columns3Width.ToString)
             Columns4_i = Integer.Parse(Columns4Width.ToString)
             Columns5_i = Integer.Parse(Columns5Width.ToString)
+            Columns6_i = Integer.Parse(Columns6Width.ToString)
 
             'Columuns Sort Flag
             If C0_F.ToString() = "True" Then
@@ -1233,6 +1254,7 @@ Public Class Form1
             Else
                 C4_Sort_F = False
             End If
+            C6_Sort_F = (C6_F.ToString() = "True")
             If C5_F.ToString() = "True" Then
                 C5_Sort_F = True
             Else
@@ -1958,6 +1980,7 @@ Public Class Form1
         WritePrivateProfileString(" Supermodel3 UI ", "Columns3Width", CStr(DataGridView1.Columns(3).Width), iniFileName)
         WritePrivateProfileString(" Supermodel3 UI ", "Columns4Width", CStr(DataGridView1.Columns(4).Width), iniFileName)
         WritePrivateProfileString(" Supermodel3 UI ", "Columns5Width", CStr(DataGridView1.Columns(5).Width), iniFileName)
+        WritePrivateProfileString(" Supermodel3 UI ", "Columns6Width", CStr(DataGridView1.Columns(6).Width), iniFileName)
 
         WritePrivateProfileString(" Supermodel3 UI ", "Columns0Sort", CStr(C0_Sort_F), iniFileName)
         WritePrivateProfileString(" Supermodel3 UI ", "Columns1Sort", CStr(C1_Sort_F), iniFileName)
@@ -1965,6 +1988,7 @@ Public Class Form1
         WritePrivateProfileString(" Supermodel3 UI ", "Columns3Sort", CStr(C3_Sort_F), iniFileName)
         WritePrivateProfileString(" Supermodel3 UI ", "Columns4Sort", CStr(C4_Sort_F), iniFileName)
         WritePrivateProfileString(" Supermodel3 UI ", "Columns5Sort", CStr(C5_Sort_F), iniFileName)
+        WritePrivateProfileString(" Supermodel3 UI ", "Columns6Sort", CStr(C6_Sort_F), iniFileName)
 
         WritePrivateProfileString(" Supermodel3 UI ", "LastSort", CStr(Last_Sort), iniFileName)
         WritePrivateProfileString(" Supermodel3 UI ", "LastSelectedRow", CStr(Last_SelectedRow), iniFileName)
@@ -2115,6 +2139,8 @@ Public Class Form1
                     End If
                     Last_Sort = 5
                     C5_Sort_F = Not C5_Sort_F
+                Case 6
+                    SortByPlatform()
                 Case Else
             End Select
             UpdateDataGridView()
@@ -2229,6 +2255,19 @@ Public Class Form1
             C4_Sort_F = False
         End If
         Last_Sort = 4
+    End Sub
+
+    ' Platform列の並べ替え(他の列のHeaderボタンと同じ動き)
+    Private Sub SortByPlatform()
+        If C6_Sort_F = False Then
+            DataGridView1.Sort(DataGridView1.Columns(6), System.ComponentModel.ListSortDirection.Ascending)
+            GameData.DefaultView.Sort = "Platform ASC"
+        Else
+            DataGridView1.Sort(DataGridView1.Columns(6), System.ComponentModel.ListSortDirection.Descending)
+            GameData.DefaultView.Sort = "Platform DESC"
+        End If
+        C6_Sort_F = Not C6_Sort_F
+        Last_Sort = 6
     End Sub
 
     Private Sub Header5_Click(sender As Object, e As EventArgs) Handles Header5.Click
@@ -3086,6 +3125,7 @@ Public Class Form1
 
             ' DataGridView1のデータソースをフィルタリングされたデータに更新
             DataGridView1.DataSource = filteredData
+            DataGridView1.Columns(6).DisplayIndex = 1
         Else
             ShowFavoriteToolStripMenuItem.Text = "Show Favorites"
             DataGridView_Setting()
