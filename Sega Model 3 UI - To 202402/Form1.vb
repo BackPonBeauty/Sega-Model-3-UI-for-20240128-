@@ -1,24 +1,7 @@
-' Copyright (C) 2026 BackPonBeauty
-'
-' This program is free software: you can redistribute it and/or modify
-' it under the terms of the GNU General Public License as published by
-' the Free Software Foundation, either version 3 of the License, or
-' (at your option) any later version.
-'
-' This program is distributed in the hope that it will be useful,
-' but WITHOUT ANY WARRANTY; without even the implied warranty of
-' MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-' GNU General Public License for more details.
-'
-' You should have received a copy of the GNU General Public License
-' along with this program.  If not, see <https://www.gnu.org/licenses/>.
-
 Option Strict Off
-Imports System
 Imports System.ComponentModel
 Imports System.IO
 Imports System.Net
-Imports System.Net.Sockets
 Imports System.Runtime.InteropServices
 Imports System.Text
 Imports System.Xml
@@ -26,9 +9,6 @@ Imports SharpDX.XInput
 Imports System.Threading
 Imports SharpDX.DirectInput
 Imports System.Runtime.CompilerServices
-Imports System.Reactive.Linq
-Imports System.Reactive
-Imports Firebase.Database.Streaming
 
 
 Public Class Form1
@@ -36,17 +16,30 @@ Public Class Form1
     Inherits Form
 
     Shared Sub New()
-        AddHandler AppDomain.CurrentDomain.AssemblyResolve, AddressOf ResolveAssemblies
+        Try
+            Dim dllDir As String = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dll")
+            If System.IO.Directory.Exists(dllDir) Then
+                SetDllDirectory(dllDir)
+            End If
+            AddHandler AppDomain.CurrentDomain.AssemblyResolve, AddressOf ResolveAssemblyFromDllFolder
+        Catch ex As Exception
+        End Try
     End Sub
 
-    Private Shared Function ResolveAssemblies(sender As Object, args As ResolveEventArgs) As System.Reflection.Assembly
-        Dim folderPath As String = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dll")
-        Dim assemblyName As New System.Reflection.AssemblyName(args.Name)
-        Dim assemblyPath As String = Path.Combine(folderPath, assemblyName.Name & ".dll")
+    <System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet:=System.Runtime.InteropServices.CharSet.Auto, SetLastError:=True)>
+    Private Shared Function SetDllDirectory(ByVal lpPathName As String) As Boolean
+    End Function
 
-        If File.Exists(assemblyPath) Then
-            Return System.Reflection.Assembly.LoadFrom(assemblyPath)
-        End If
+    Private Shared Function ResolveAssemblyFromDllFolder(ByVal sender As Object, ByVal args As ResolveEventArgs) As System.Reflection.Assembly
+        Try
+            Dim dllDir As String = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "dll")
+            Dim asmName As String = New System.Reflection.AssemblyName(args.Name).Name & ".dll"
+            Dim asmPath As String = System.IO.Path.Combine(dllDir, asmName)
+            If System.IO.File.Exists(asmPath) Then
+                Return System.Reflection.Assembly.LoadFrom(asmPath)
+            End If
+        Catch ex As Exception
+        End Try
         Return Nothing
     End Function
 
@@ -82,46 +75,343 @@ Public Class Form1
     Private btnToolTip As New ToolTip()
     Private listToolTip As New ToolTip()
     Private lastIndex As Integer = -1
-    'Private PonMi As SuperStar in NitchWorld
     Private PonMi As Boolean = False
 
-    ' Remote Tab Variables
-    Private version_s As String = "1.0.1"
-    Private _firebase As FirebaseMatchingClient
-    Private _discordUsername As String = ""
-    Private _hosts As Dictionary(Of String, HostInfo)
-    Private _selectedHostId As String = ""
-    Private _selectedSlot As Integer = 0
-    Private _videoUdp As UdpClient
-    Private _audioUdp As UdpClient
-    Private _handshakeClient As UdpClient
-    Private _portXInput As Integer
-    Private _portHS As Integer
-    Private _portVideo As Integer
-    Private _portAudio As Integer
-    Private _isLocalMode As Boolean = False
-    Private _remoteInitialized As Boolean = False
-    Private _lastTabSelectedIndex As Integer = 0
-    Private _hostsSubscription As IDisposable = Nothing
-    Private _pingCache As New Dictionary(Of String, String)()
-    Private _activeVideoForm As VideoForm = Nothing
+    Private WebView_Preview As Microsoft.Web.WebView2.WinForms.WebView2
+    Private IsWebView2Initialized As Boolean = False
+    Private VideoMap As New Dictionary(Of String, String)(StringComparer.OrdinalIgnoreCase) From {
+        {"fvipers2", "nl9KwSdz39c"},
+        {"fighting vipers 2", "nl9KwSdz39c"},
+        {"fighting vipers2", "nl9KwSdz39c"},
+        {"dirtdvlsau", "DStH9K_JUrA"},
+        {"dirtdvls", "DStH9K_JUrA"},
+        {"dirt devils", "DStH9K_JUrA"},
+        {"scudau", "OSJQiPn0Aj4"},
+        {"scud", "OSJQiPn0Aj4"},
+        {"scud race", "OSJQiPn0Aj4"},
+        {"eca", "0uP-svLrtfw"},
+        {"emergency call amb", "0uP-svLrtfw"},
+        {"ecap", "0uP-svLrtfw"},
+        {"ecau", "0uP-svLrtfw"},
+        {"spikeofe", "cL0055PCMEw"},
+        {"spikeout", "5AEimWgCp8A"},
+        {"dayto2pe", "quk9L_wZe2w"},
+        {"ecaj", "P-vbp4ZcmWc"},
+        {"dyatona2", "C8hs3SlvRkM"},
+        {"daytona2", "C8hs3SlvRkM"},
+        {"dayto2dx", "C8hs3SlvRkM"},
+        {"daytona 2", "C8hs3SlvRkM"},
+        {"harley", "VkQsiwzGKjo"},
+        {"harleya", "VkQsiwzGKjo"},
+        {"bassdx", "_pp7VEwJxgs"},
+        {"getbass", "_pp7VEwJxgs"},
+        {"getbassdx", "_pp7VEwJxgs"},
+        {"getbassur", "_pp7VEwJxgs"},
+        {"lamachin", "GjoAxfmtekE"},
+        {"skichamp", "bOq57yJdoKw"},
+        {"thelostworld", "93z9xZi704k"},
+        {"lostworld", "93z9xZi704k"},
+        {"lostwsga", "FhnTjfx5wbI"},
+        {"lostwsgp", "FhnTjfx5wbI"},
+        {"lemans24", "Q10Lxz1-9tY"},
+        {"lemans24g", "Q10Lxz1-9tY"},
+        {"scudplus", "VC2Shk-kHAo"},
+        {"scudplusa", "VC2Shk-kHAo"},
+        {"oceanhun", "OI3laQBrun0"},
+        {"oceanhuna", "OI3laQBrun0"},
+        {"vf3", "qsKuwDgNuBs"},
+        {"virtua fighter 3", "qsKuwDgNuBs"},
+        {"virtua fighter3", "qsKuwDgNuBs"},
+        {"vf3tb", "joqvKDC8reI"},
+        {"virtua fighter 3tb", "joqvKDC8reI"},
+        {"virtua fighter 3 tb", "joqvKDC8reI"},
+        {"swtrilgy", "S3r-RV_FLgI"},
+        {"swtrilgya", "S3r-RV_FLgI"},
+        {"swtrilgyp", "S3r-RV_FLgI"},
+        {"star wars trilogy", "S3r-RV_FLgI"},
+        {"magtruck", "LIs8B-5lx9M"},
+        {"mgtrkbad", "LIs8B-5lx9M"},
+        {"magical truck adventure", "LIs8B-5lx9M"},
+        {"srally2", "yRGex7oJPSU"},
+        {"srally2p", "yRGex7oJPSU"},
+        {"srally2pa", "yRGex7oJPSU"},
+        {"srallydx", "yRGex7oJPSU"},
+        {"sega rally 2", "yRGex7oJPSU"},
+        {"sega rally 2 dx", "yRGex7oJPSU"},
+        {"von2", "WbTPxsQ2Luc"},
+        {"von254g", "WbTPxsQ2Luc"},
+        {"von2a", "WbTPxsQ2Luc"},
+        {"von2o", "WbTPxsQ2Luc"},
+        {"virtual on 2", "WbTPxsQ2Luc"},
+        {"cyber troopers virtual-on oratorio tangram", "WbTPxsQ2Luc"},
+        {"vs2", "gR9dqhGrGdQ"},
+        {"vs215", "gR9dqhGrGdQ"},
+        {"vs215o", "gR9dqhGrGdQ"},
+        {"virtua striker 2", "gR9dqhGrGdQ"},
+        {"vs298", "3-8ad2Q-MFY"},
+        {"vs29815", "3-8ad2Q-MFY"},
+        {"virtua striker 2 ver.98", "3-8ad2Q-MFY"},
+        {"vs299", "NdlgXqT0xkU"},
+        {"vs29915", "NdlgXqT0xkU"},
+        {"vs29915a", "NdlgXqT0xkU"},
+        {"vs29915j", "NdlgXqT0xkU"},
+        {"vs299a", "NdlgXqT0xkU"},
+        {"vs299j", "NdlgXqT0xkU"},
+        {"vs2v991", "NdlgXqT0xkU"},
+        {"virtua striker 2 ver.99", "NdlgXqT0xkU"}
+    }
 
-    ' UI Controls for TabPage7
-    Private pnlHostList As CyberPanel
-    Private lvHosts As CyberListView
-    Private btnRefresh As CyberButton
-    Private pnlConnect As CyberPanel
-    Private lblSlot As Label
-    Private cmbSlot As ComboBox
-    Private btnLocalMode As CyberButton
-    Private btnOption As CyberButton
-    Private btnConnect As CyberButton
-    Private btnDisconnect As CyberButton
-    Private txtNick As TextBox
-    Private txtLocalIp As TextBox
-    Private lblLocalIp As Label
-    Private lblStatus As Label
+    Private Btn_MediaMode As System.Windows.Forms.Button
+    Private Btn_AudioMute As System.Windows.Forms.Button
 
+    Private IsVideoMode As Boolean = True
+    Private IsAudioMuted As Boolean = False
+
+    Private Sub AddPreviewToggleButtons()
+        If Btn_MediaMode Is Nothing Then
+            ' 1. 動画/画像 モードトグルボタン (動画パネル Panel3 の右側 X=865, Y=36)
+            Btn_MediaMode = New System.Windows.Forms.Button()
+            Btn_MediaMode.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+            Btn_MediaMode.FlatAppearance.BorderSize = 1
+            Btn_MediaMode.Size = New System.Drawing.Size(100, 30)
+            Btn_MediaMode.Location = New System.Drawing.Point(865, 36)
+            Btn_MediaMode.Font = New System.Drawing.Font("Cascadia Code", 8.5!, System.Drawing.FontStyle.Bold)
+            AddHandler Btn_MediaMode.Click, AddressOf Btn_MediaMode_Click
+            Me.Controls.Add(Btn_MediaMode)
+            Btn_MediaMode.BringToFront()
+
+            ' 2. 音声ミュート トグルボタン (動画パネル Panel3 の右側 X=865, Y=72)
+            Btn_AudioMute = New System.Windows.Forms.Button()
+            Btn_AudioMute.FlatStyle = System.Windows.Forms.FlatStyle.Flat
+            Btn_AudioMute.FlatAppearance.BorderSize = 1
+            Btn_AudioMute.Size = New System.Drawing.Size(100, 30)
+            Btn_AudioMute.Location = New System.Drawing.Point(865, 72)
+            Btn_AudioMute.Font = New System.Drawing.Font("Cascadia Code", 8.5!, System.Drawing.FontStyle.Bold)
+            AddHandler Btn_AudioMute.Click, AddressOf Btn_AudioMute_Click
+            Me.Controls.Add(Btn_AudioMute)
+            Btn_AudioMute.BringToFront()
+
+            UpdateToggleButtonsAppearance()
+        End If
+    End Sub
+
+    Private Sub UpdateToggleButtonsAppearance()
+        If Btn_MediaMode IsNot Nothing Then
+            If IsVideoMode Then
+                Btn_MediaMode.Text = "🎬 Video"
+                Btn_MediaMode.BackColor = System.Drawing.Color.FromArgb(40, 100, 160)
+                Btn_MediaMode.ForeColor = System.Drawing.Color.White
+                Btn_MediaMode.FlatAppearance.BorderColor = System.Drawing.Color.DodgerBlue
+            Else
+                Btn_MediaMode.Text = "🖼️ Image"
+                Btn_MediaMode.BackColor = System.Drawing.Color.FromArgb(50, 90, 80)
+                Btn_MediaMode.ForeColor = System.Drawing.Color.White
+                Btn_MediaMode.FlatAppearance.BorderColor = System.Drawing.Color.MediumAquamarine
+            End If
+        End If
+
+        If Btn_AudioMute IsNot Nothing Then
+            If IsAudioMuted Then
+                Btn_AudioMute.Text = "🔇 Mute"
+                Btn_AudioMute.BackColor = System.Drawing.Color.FromArgb(180, 40, 40)
+                Btn_AudioMute.ForeColor = System.Drawing.Color.White
+                Btn_AudioMute.FlatAppearance.BorderColor = System.Drawing.Color.Red
+            Else
+                Btn_AudioMute.Text = "🔊 Audio ON"
+                Btn_AudioMute.BackColor = System.Drawing.Color.FromArgb(34, 139, 34)
+                Btn_AudioMute.ForeColor = System.Drawing.Color.White
+                Btn_AudioMute.FlatAppearance.BorderColor = System.Drawing.Color.LimeGreen
+            End If
+        End If
+    End Sub
+
+    Private Sub Btn_MediaMode_Click(sender As Object, e As EventArgs)
+        IsVideoMode = Not IsVideoMode
+        UpdateToggleButtonsAppearance()
+        RefreshCurrentRowPreview()
+    End Sub
+
+    Private Sub Btn_AudioMute_Click(sender As Object, e As EventArgs)
+        IsAudioMuted = Not IsAudioMuted
+        UpdateToggleButtonsAppearance()
+        ApplyMuteToWebPlayer()
+    End Sub
+
+    Private Sub RefreshCurrentRowPreview()
+        If DataGridView1.CurrentRow IsNot Nothing Then
+            Dim romName As String = Convert.ToString(DataGridView1.CurrentRow.Cells("Roms").Value)
+            Dim gameTitle As String = Convert.ToString(DataGridView1.CurrentRow.Cells("Games").Value)
+            UpdatePreviewControl(romName, gameTitle)
+        End If
+    End Sub
+
+    Private Sub ApplyMuteToWebPlayer()
+        If IsWebView2Initialized AndAlso WebView_Preview IsNot Nothing AndAlso WebView_Preview.CoreWebView2 IsNot Nothing Then
+            Dim jsMute As String = "setMute(" & If(IsAudioMuted, "true", "false") & ")"
+            WebView_Preview.CoreWebView2.ExecuteScriptAsync(jsMute)
+        End If
+    End Sub
+
+    Private Async Sub InitializePreviewWebBrowser()
+        Try
+            AddPreviewToggleButtons()
+            WebView_Preview = New Microsoft.Web.WebView2.WinForms.WebView2()
+            WebView_Preview.Location = PictureBox1.Location
+            WebView_Preview.Size = PictureBox1.Size
+            WebView_Preview.Anchor = PictureBox1.Anchor
+            WebView_Preview.Dock = PictureBox1.Dock
+            WebView_Preview.Visible = False
+            Panel3.Controls.Add(WebView_Preview)
+            WebView_Preview.BringToFront()
+
+            Dim options = New Microsoft.Web.WebView2.Core.CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required")
+            Dim env = Await Microsoft.Web.WebView2.Core.CoreWebView2Environment.CreateAsync(Nothing, Nothing, options)
+            Await WebView_Preview.EnsureCoreWebView2Async(env)
+
+            If WebView_Preview.CoreWebView2 IsNot Nothing Then
+                WebView_Preview.CoreWebView2.SetVirtualHostNameToFolderMapping("app.local", Application.StartupPath, Microsoft.Web.WebView2.Core.CoreWebView2HostResourceAccessKind.Allow)
+                WebView_Preview.CoreWebView2.Settings.UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+                WebView_Preview.CoreWebView2.Settings.AreDevToolsEnabled = False
+
+                Dim baseHtml As String = "<!DOCTYPE html><html><head>" &
+                    "<meta name='referrer' content='strict-origin-when-cross-origin'>" &
+                    "<style>html, body { margin: 0; padding: 0; width: 100%; height: 100%; background-color: #000; overflow: hidden; pointer-events: none !important; user-select: none !important; }" &
+                    ".video-wrapper { position: relative; width: 100%; height: 100%; overflow: hidden; background-color: #000; pointer-events: none !important; }" &
+                    "#yt-player, iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: scale(2.7) translateY(-34%); transform-origin: center center; border: none; pointer-events: none !important; }" &
+                    "#local-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none !important; }" &
+                    "</style>" &
+                    "<script src='https://www.youtube.com/iframe_api'></script>" &
+                    "<script>" &
+                    "var player;" &
+                    "var isApiReady = false;" &
+                    "var pendingId = null;" &
+                    "var globalMuted = false;" &
+                    "function setMute(muted) {" &
+                    "  globalMuted = muted;" &
+                    "  if (player && typeof player.mute === 'function') {" &
+                    "    if (muted) { player.mute(); } else { player.unMute(); }" &
+                    "  }" &
+                    "  var local = document.getElementById('local-video');" &
+                    "  if (local) { local.muted = muted; }" &
+                    "}" &
+                    "function onYouTubeIframeAPIReady() {" &
+                    "  player = new YT.Player('yt-player', {" &
+                    "    height: '100%'," &
+                    "    width: '100%'," &
+                    "    videoId: 'nl9KwSdz39c'," &
+                    "    playerVars: { 'autoplay': 1, 'mute': 0, 'controls': 0, 'loop': 1, 'playlist': 'nl9KwSdz39c', 'origin': 'https://app.local', 'rel': 0, 'disablekb': 1, 'fs': 0, 'iv_load_policy': 3, 'playsinline': 1 }," &
+                    "    events: {" &
+                    "      'onReady': function(e) { isApiReady = true; setMute(globalMuted); e.target.setVolume(100); e.target.playVideo(); if (pendingId) { playYT(pendingId); pendingId = null; } }," &
+                    "      'onStateChange': function(e) { if (e.data === 0 || e.data === 2) { e.target.playVideo(); } }" &
+                    "    }" &
+                    "  });" &
+                    "}" &
+                    "function playYT(id) {" &
+                    "  var local = document.getElementById('local-video');" &
+                    "  if (local) { local.style.display = 'none'; local.pause(); }" &
+                    "  var yt = document.getElementById('yt-player');" &
+                    "  if (yt) { yt.style.display = 'block'; }" &
+                    "  if (!id) { if (player && player.stopVideo) player.stopVideo(); return; }" &
+                    "  if (isApiReady && player && typeof player.loadVideoById === 'function') {" &
+                    "    player.loadVideoById(id);" &
+                    "    setMute(globalMuted);" &
+                    "    player.setVolume(100);" &
+                    "    player.playVideo();" &
+                    "  } else { pendingId = id; }" &
+                    "}" &
+                    "function playLocal(url) {" &
+                    "  if (player && player.stopVideo) { player.stopVideo(); }" &
+                    "  var yt = document.getElementById('yt-player');" &
+                    "  if (yt) { yt.style.display = 'none'; }" &
+                    "  var local = document.getElementById('local-video');" &
+                    "  if (local) {" &
+                    "    local.style.display = 'block';" &
+                    "    local.muted = globalMuted;" &
+                    "    local.src = url;" &
+                    "    local.play().catch(function(e){});" &
+                    "  }" &
+                    "}" &
+                    "</script>" &
+                    "</head><body><div class='video-wrapper'>" &
+                    "<video id='local-video' autoplay loop></video>" &
+                    "<div id='yt-player'></div>" &
+                    "</div></body></html>"
+
+                Dim htmlPath As String = System.IO.Path.Combine(Application.StartupPath, "yt_preview.html")
+                System.IO.File.WriteAllText(htmlPath, baseHtml)
+                AddHandler WebView_Preview.NavigationCompleted, AddressOf OnWebViewNavigationCompleted
+                WebView_Preview.CoreWebView2.Navigate("https://app.local/yt_preview.html")
+            End If
+        Catch ex As Exception
+        End Try
+    End Sub
+
+    Private Sub OnWebViewNavigationCompleted(sender As Object, e As Microsoft.Web.WebView2.Core.CoreWebView2NavigationCompletedEventArgs)
+        If e.IsSuccess Then
+            IsWebView2Initialized = True
+            ApplyMuteToWebPlayer()
+            RefreshCurrentRowPreview()
+        End If
+    End Sub
+
+    Private Sub UpdatePreviewControl(ByVal romName As String, ByVal gameTitle As String)
+        AddPreviewToggleButtons()
+
+        ' 「画像」モードの場合は静止画を表示
+        If Not IsVideoMode Then
+            If WebView_Preview IsNot Nothing Then
+                WebView_Preview.Visible = False
+                If IsWebView2Initialized AndAlso WebView_Preview.CoreWebView2 IsNot Nothing Then
+                    WebView_Preview.CoreWebView2.ExecuteScriptAsync("playYT('')")
+                End If
+            End If
+            PictureBox1.Visible = True
+            PictureBox1.ImageLocation = "Snaps/" & romName & ".jpg"
+            Return
+        End If
+
+        Dim videoId As String = Nothing
+
+        If Not String.IsNullOrEmpty(romName) AndAlso VideoMap.ContainsKey(romName) Then
+            videoId = VideoMap(romName)
+        ElseIf Not String.IsNullOrEmpty(gameTitle) AndAlso VideoMap.ContainsKey(gameTitle) Then
+            videoId = VideoMap(gameTitle)
+        End If
+
+        Dim localMp4Path As String = System.IO.Path.Combine(Application.StartupPath, "Snaps", romName & ".mp4")
+        Dim localWebmPath As String = System.IO.Path.Combine(Application.StartupPath, "Snaps", romName & ".webm")
+        Dim hasLocalVideo As Boolean = System.IO.File.Exists(localMp4Path) OrElse System.IO.File.Exists(localWebmPath)
+
+        If hasLocalVideo Then
+            Dim localFileName As String = If(System.IO.File.Exists(localMp4Path), romName & ".mp4", romName & ".webm")
+            PictureBox1.Visible = False
+            If WebView_Preview IsNot Nothing Then
+                WebView_Preview.Visible = True
+                If IsWebView2Initialized AndAlso WebView_Preview.CoreWebView2 IsNot Nothing Then
+                    WebView_Preview.CoreWebView2.ExecuteScriptAsync("playLocal('https://app.local/Snaps/" & localFileName & "')")
+                End If
+            End If
+        ElseIf Not String.IsNullOrEmpty(videoId) Then
+            PictureBox1.Visible = False
+            If WebView_Preview IsNot Nothing Then
+                WebView_Preview.Visible = True
+                If IsWebView2Initialized AndAlso WebView_Preview.CoreWebView2 IsNot Nothing Then
+                    WebView_Preview.CoreWebView2.ExecuteScriptAsync("playYT('" & videoId & "')")
+                End If
+            End If
+        Else
+            If WebView_Preview IsNot Nothing Then
+                WebView_Preview.Visible = False
+                If IsWebView2Initialized AndAlso WebView_Preview.CoreWebView2 IsNot Nothing Then
+                    WebView_Preview.CoreWebView2.ExecuteScriptAsync("playYT('')")
+                End If
+            End If
+            PictureBox1.Visible = True
+            PictureBox1.ImageLocation = "Snaps/" & romName & ".jpg"
+        End If
+
+        ApplyMuteToWebPlayer()
+    End Sub
 
     Private Sub ListBox1_MouseMove(sender As Object, e As MouseEventArgs) _
     Handles ListBox1.MouseMove
@@ -217,17 +507,6 @@ Public Class Form1
 
             LoadGameXml()
             Load_initialfile()
-            'If Forecolor_s = "White" Then
-            '    WhiteToolStripMenuItem.PerformClick()
-            'Else
-            '    BlackToolStripMenuItem.PerformClick()
-            'End If
-
-            'If Bgcolor_R = 147 And Bgcolor_G = 0 And Bgcolor_B = 80 Then
-            '    Bgcolor_R = 0
-            '    Bgcolor_G = 0
-            '    Bgcolor_B = 128
-            'End If
             Bgcolor_R = 0
             Bgcolor_G = 0
             Bgcolor_B = 128
@@ -266,68 +545,41 @@ Public Class Form1
             MessageBox.Show("Config folder not found.")
             Me.Close()
         End If
-        'RegisterRawInputDevices()
-        'InitializeMouseDevices()
-
-        'Dim filePath As String = "favorite.txt"
-        'Dim favoriteItems As New HashSet(Of String)(File.ReadAllLines(filePath))
-
-        'Console.WriteLine(favoriteItems(0).ToString)
-
-
+        RegisterRawInputDevices()
+        InitializeMouseDevices()
+        InitializePreviewWebBrowser()
 
         If Favorite.ToString = "Show All" Then
             ShowFavoriteToolStripMenuItem.PerformClick()
         End If
         UpdateDataGridView()
         Load_comp_F = True
+        RefreshCurrentRowPreview()
 
         Timer3.Enabled = False
-        'Dim cmd As String
-        'cmd = "stop " + mysound
-        'mciSendString(cmd, Nothing, 0, IntPtr.Zero)
-        'cmd = "close " + mysound
-        'mciSendString(cmd, Nothing, 0, IntPtr.Zero)
-        'Dim Rnd As String = "up"
-        'Dim leng As Integer = 2000
-        'Dim sond As String = "sound/" & Rnd & ".mp3"
-        'Dim fileNames As String = sond
-        'cmd = "open """ + fileNames + """ type mpegvideo alias " + mysound
+        Dim cmd As String
+        cmd = "stop " + mysound
+        mciSendString(cmd, Nothing, 0, IntPtr.Zero)
+        cmd = "close " + mysound
+        mciSendString(cmd, Nothing, 0, IntPtr.Zero)
+        Dim Rnd As String = "up"
+        Dim leng As Integer = 2000
+        Dim sond As String = "sound/" & Rnd & ".mp3"
+        Dim fileNames As String = sond
+        cmd = "open """ + fileNames + """ type mpegvideo alias " + mysound
 
-        'If mciSendString(cmd, Nothing, 0, IntPtr.Zero) <> 0 Then
-        '    Return
-        'End If
-        'cmd = "play " + mysound
-        'mciSendString(cmd, Nothing, 0, IntPtr.Zero)
-        'cmd = "stop " + mysound
-        'mciSendString(cmd, Nothing, 0, IntPtr.Zero)
-        ''  閉じる
-        'cmd = "close " + mysound
-        'mciSendString(cmd, Nothing, 0, IntPtr.Zero)
-        'End If
-        'brdy = 0
-        'Timer3.Interval = leng
-        'Timer3.Enabled = True
-        'ComboBox1.SelectedIndex = 0
-        'ComboBox2.SelectedIndex = 0
+        If mciSendString(cmd, Nothing, 0, IntPtr.Zero) <> 0 Then
+            Return
+        End If
+        cmd = "play " + mysound
+        mciSendString(cmd, Nothing, 0, IntPtr.Zero)
+        cmd = "stop " + mysound
+        mciSendString(cmd, Nothing, 0, IntPtr.Zero)
+        '  閉じる
+        cmd = "close " + mysound
+        mciSendString(cmd, Nothing, 0, IntPtr.Zero)
         brdy = 1
 
-        ' --- Version check ---
-        Try
-            Dim tempFirebase As New FirebaseMatchingClient()
-            Await tempFirebase.InitializeAsync()
-            Dim remoteVersion = Await tempFirebase.GetRemoteVersionAsync("clientversion")
-            If Not String.IsNullOrEmpty(remoteVersion) AndAlso remoteVersion <> version_s Then
-                Dim dlgResult = MessageBox.Show("new version arrival. Would you like to download the latest version?", "Update Available", MessageBoxButtons.YesNo, MessageBoxIcon.Information)
-                If dlgResult = DialogResult.Yes Then
-                    Process.Start("https://github.com/BackPonBeauty/Sega-Model-3-UI-for-20240128-/releases")
-                End If
-                Application.Exit()
-                Return
-            End If
-        Catch ex As Exception
-            System.Diagnostics.Debug.WriteLine("[ERROR] Version check failed: " & ex.Message)
-        End Try
     End Sub
 
     Private Async Function getRecFiles() As Task
@@ -541,50 +793,9 @@ Public Class Form1
                             End If
 
 
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_LEFT_BUTTON_UP) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Left button up")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_RIGHT_BUTTON_DOWN) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Right button down")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_RIGHT_BUTTON_UP) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Right button up")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_MIDDLE_BUTTON_DOWN) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Middle button down")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_MIDDLE_BUTTON_UP) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Middle button up")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_BUTTON_4_DOWN) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Button 4 down")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_BUTTON_4_UP) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Button 4 up")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_BUTTON_5_DOWN) <> 0 Then
-                            '    Console.WriteLine($"{deviceName}: Button 5 down")
-                            'End If
-                            'If (mouse.usButtonFlags And RawInput.RI_MOUSE_BUTTON_5_UP) <> 0 Then
-                            If mouse.usButtonData <> 0 Then
-                                'Console.WriteLine(mouse.usButtonData)
-                            End If
-
-                            'End If
-
-                            ' マウスの移動量を取得する場合
-
-                            'Dim wheelDelta As Short = BitConverter.ToInt16(BitConverter.GetBytes(mouse.usButtonData), 0)
-
-                            'If wheelDelta > 0 Then
-                            'Console.WriteLine($"{deviceName}: Wheel  {wheelDelta}")
-                            'ElseIf wheelDelta < 0 Then
-                            '    Console.WriteLine($"{deviceName}: Wheel down {wheelDelta}")
-                            'End If
                             If RawInput_Enabled = True Then
                                 Label1.Text = ($"{deviceName}_{data1}")
                             End If
-                            'Console.WriteLine($"{deviceName} ButtonsState : {mouse.usButtonData} ,Delta X: {deltaX}, Delta Y: {deltaY}" & vbCrLf)
                         End If
                     End If
                 Finally
@@ -1628,7 +1839,8 @@ Public Class Form1
     Private Sub DataGridView1_SelectCellChanged(sender As Object, e As DataGridViewCellEventArgs) Handles DataGridView1.CellEnter
         uRoms = CStr(DataGridView1.CurrentRow.Cells(2).Value)
         Inputs = CStr(DataGridView1.CurrentRow.Cells(5).Value)
-        PictureBox1.ImageLocation = "Snaps/" & uRoms & ".jpg"
+        Dim gameTitle As String = CStr(DataGridView1.CurrentRow.Cells(0).Value)
+        UpdatePreviewControl(uRoms, gameTitle)
         Last_SelectedRow = DataGridView1.CurrentRow.Index
     End Sub
 
@@ -1661,6 +1873,13 @@ Public Class Form1
         Load_Roms()
     End Sub
     Private Async Sub Load_Roms()
+        ' ゲーム起動時に動画再生中であれば停止し、画像モードに変更
+        If IsVideoMode Then
+            IsVideoMode = False
+            UpdateToggleButtonsAppearance()
+            RefreshCurrentRowPreview()
+        End If
+
         If ShowFavoriteToolStripMenuItem.Text = "Show All" And Favorite_n = 0 Then
             MessageBox.Show("Boo", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
             Exit Sub
@@ -2020,13 +2239,6 @@ Public Class Form1
     End Sub
 
     Private Sub Me_Closing(ByVal sender As Object, ByVal e As System.ComponentModel.CancelEventArgs) Handles MyBase.Closing
-        If _activeVideoForm IsNot Nothing Then
-            Try
-                _activeVideoForm.Close()
-            Catch
-            End Try
-        End If
-        _hostsSubscription?.Dispose()
         If IgnoreClose = False Then
             Try
                 WriteIni()
@@ -2150,11 +2362,11 @@ Public Class Form1
 
 
     Private Sub DataGridView1_CellContentClick(sender As Object, e As DataGridViewCellEventArgs) Handles DataGridView1.CellContentDoubleClick
-        'Console.WriteLine(e.RowIndex)
         If e.RowIndex >= 0 Then
             uRoms = CStr(DataGridView1.CurrentRow.Cells(2).Value)
             Inputs = CStr(DataGridView1.CurrentRow.Cells(5).Value)
-            PictureBox1.ImageLocation = "Snaps/" & uRoms & ".jpg"
+            Dim gameTitle As String = CStr(DataGridView1.CurrentRow.Cells(0).Value)
+            UpdatePreviewControl(uRoms, gameTitle)
             Load_Roms()
         End If
     End Sub
@@ -3336,764 +3548,6 @@ Public Class Form1
         Label_SS.Text = SS_Bar.Value
     End Sub
 
-    ' =========================================================================
-    ' REMOTE STREAM PLAY INTEGRATION
-    ' =========================================================================
-
-    ' Remoteタブは無効(タブを押しても開かない)。戻すときはTrueにする
-    Private ReadOnly RemoteTabEnabled As Boolean = False
-
-    Private Sub TabControl1_Selecting(sender As Object, e As TabControlCancelEventArgs) Handles TabControl1.Selecting
-        If e.TabPage Is TabPage7 AndAlso Not RemoteTabEnabled Then e.Cancel = True
-    End Sub
-
-    Private Sub TabControl1_SelectedIndexChanged(sender As Object, e As EventArgs) Handles TabControl1.SelectedIndexChanged
-        If TabControl1.SelectedTab Is TabPage7 Then
-            Dim res = MessageBox.Show("Discord 認証が必要ですが本当に開きますか？", "確認", MessageBoxButtons.YesNo, MessageBoxIcon.Question)
-            If res = DialogResult.Yes Then
-                InitRemoteTab()
-                _lastTabSelectedIndex = TabControl1.SelectedIndex
-            Else
-                ' Go back to the previous tab
-                TabControl1.SelectedIndex = _lastTabSelectedIndex
-            End If
-        Else
-            _lastTabSelectedIndex = TabControl1.SelectedIndex
-        End If
-    End Sub
-
-    Private Async Sub InitRemoteTab()
-        If _remoteInitialized Then Return
-        _remoteInitialized = True
-
-        ' Build UI inside TabPage7
-        BuildCyberUI()
-
-        ' Start Discord Auth
-        SetRemoteStatus("Discord auth in progress...", Color.FromArgb(0, 180, 220))
-        pnlHostList.Enabled = False
-        pnlConnect.Enabled = False
-
-        Dim authResult = Await DiscordAuth.AuthenticateAndCheckMembershipAsync(
-            Sub(statusMsg)
-                Me.BeginInvoke(Sub() SetRemoteStatus(statusMsg, Color.FromArgb(0, 180, 220)))
-            End Sub
-        )
-
-        If Not authResult.Success Then
-            MessageBox.Show("An error occurred during Discord authentication." & vbCrLf & authResult.ErrorMessage, "Authentication Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-            SetRemoteStatus("Discord auth failed.", Color.FromArgb(220, 60, 60))
-            Return
-        End If
-
-        If Not authResult.UserJoined Then
-            Dim inviteUrl = DiscordAuth.GetInviteUrl()
-            Dim msg = $"To connect to the host, you must join our Discord server.{vbCrLf}{vbCrLf}Current User: {authResult.Username}{vbCrLf}{vbCrLf}Would you like to join the server?"
-            Dim dialogResult = MessageBox.Show(msg, "Not a Server Member", MessageBoxButtons.YesNo, MessageBoxIcon.Warning)
-            If dialogResult = DialogResult.Yes AndAlso Not String.IsNullOrEmpty(inviteUrl) AndAlso inviteUrl.StartsWith("http") Then
-                Try
-                    Process.Start(inviteUrl)
-                Catch ex As Exception
-                    MessageBox.Show("Could not open the invite URL in browser: " & ex.Message)
-                End Try
-            End If
-            SetRemoteStatus("Access denied: Not a server member.", Color.FromArgb(220, 140, 0))
-            Return
-        End If
-
-        ' Success
-        _discordUsername = authResult.Username
-        If txtNick IsNot Nothing Then
-            txtNick.Text = authResult.Username
-        End If
-        SetRemoteStatus($"Discord Auth Success: {authResult.Username}", Color.FromArgb(0, 220, 100))
-
-        ' Initialize Firebase
-        pnlHostList.Enabled = True
-        pnlConnect.Enabled = True
-        SetRemoteStatus("Connecting to Firebase...", Color.FromArgb(100, 100, 100))
-
-        _firebase = New FirebaseMatchingClient()
-        Await _firebase.InitializeAsync()
-
-        ' Fetch Hosts
-        SetRemoteStatus("Fetching hosts...", Color.FromArgb(100, 100, 100))
-        StartHostsSubscription()
-
-        Dim initialHosts = Await _firebase.GetActiveHostsAsync()
-        _hosts = If(initialHosts, New Dictionary(Of String, HostInfo)())
-        UpdateHostsListView()
-
-        If Not System.IO.File.Exists("ffmpeg.exe") Then
-            Dim ffmpegPath As String = FindFfmpegInPath()
-            If Not String.IsNullOrEmpty(ffmpegPath) Then
-                Try
-                    System.IO.File.Copy(ffmpegPath, "ffmpeg.exe", True)
-                Catch ex As Exception
-                    ' Ignore copying errors
-                End Try
-            End If
-        End If
-
-        If Not System.IO.File.Exists("ffmpeg.exe") Then
-            MessageBox.Show("ffmpeg.exe not found in Sega Model 3 UI folder. Please place ffmpeg.exe there to use remote streaming.", "Error", MessageBoxButtons.OK, MessageBoxIcon.Error)
-        End If
-    End Sub
-
-    Private Function FindFfmpegInPath() As String
-        Dim commonPaths As String() = {
-            "C:\msys64\mingw64\bin\ffmpeg.exe",
-            "C:\ffmpeg\bin\ffmpeg.exe"
-        }
-        For Each path In commonPaths
-            If System.IO.File.Exists(path) Then Return path
-        Next
-
-        Dim pathEnv As String = Environment.GetEnvironmentVariable("PATH")
-        If Not String.IsNullOrEmpty(pathEnv) Then
-            For Each pathDir In pathEnv.Split(";"c)
-                Dim cleanDir = pathDir.Trim()
-                If Not String.IsNullOrEmpty(cleanDir) Then
-                    Try
-                        Dim fullPath = System.IO.Path.Combine(cleanDir, "ffmpeg.exe")
-                        If System.IO.File.Exists(fullPath) Then Return fullPath
-                    Catch ex As Exception
-                    End Try
-                End If
-            Next
-        End If
-        Return Nothing
-    End Function
-
-    Private Sub BuildCyberUI()
-        TabPage7.BackColor = Color.FromArgb(10, 14, 26)
-
-        pnlHostList = New CyberPanel() With {
-            .Title = "HOST LIST",
-            .Location = New Point(7, 7),
-            .Size = New Size(425, 175)
-        }
-        TabPage7.Controls.Add(pnlHostList)
-
-        btnRefresh = New CyberButton() With {
-            .Text = "REFRESH",
-            .Location = New Point(320, 2),
-            .Size = New Size(94, 20),
-            .GlowColor = Color.FromArgb(0, 180, 220),
-            .Enabled = False
-        }
-        AddHandler btnRefresh.Click, AddressOf btnRefresh_Click
-        pnlHostList.Controls.Add(btnRefresh)
-
-        lvHosts = New CyberListView() With {
-            .Location = New Point(7, 28),
-            .Size = New Size(411, 140),
-            .Font = New Font("MS Gothic", 7.0F)
-        }
-        lvHosts.Columns.Add("SERVER", 180)
-        lvHosts.Columns.Add("P1", 55)
-        lvHosts.Columns.Add("P2", 55)
-        lvHosts.Columns.Add("P3", 55)
-        lvHosts.Columns.Add("P4", 55)
-        AddHandler lvHosts.RowClicked, AddressOf lvHosts_RowClicked
-        AddHandler lvHosts.SlotClicked, AddressOf lvHosts_SlotClicked
-        pnlHostList.Controls.Add(lvHosts)
-
-        pnlConnect = New CyberPanel() With {
-            .Title = "CONNECT",
-            .Location = New Point(7, 188),
-            .Size = New Size(425, 75)
-        }
-        TabPage7.Controls.Add(pnlConnect)
-
-        lblSlot = New Label() With {
-            .Text = "SLOT:",
-            .Location = New Point(10, 15),
-            .Size = New Size(40, 20),
-            .ForeColor = Color.FromArgb(0, 180, 220),
-            .Font = New Font("Consolas", 8, FontStyle.Bold),
-            .TextAlign = ContentAlignment.MiddleLeft,
-            .BackColor = Color.Transparent
-        }
-        pnlConnect.Controls.Add(lblSlot)
-
-        cmbSlot = New ComboBox() With {
-            .Location = New Point(55, 13),
-            .Size = New Size(55, 20),
-            .FlatStyle = FlatStyle.Flat,
-            .BackColor = Color.FromArgb(3, 10, 22),
-            .ForeColor = Color.FromArgb(0, 238, 255),
-            .Font = New Font("Consolas", 8),
-            .DropDownStyle = ComboBoxStyle.DropDownList
-        }
-        pnlConnect.Controls.Add(cmbSlot)
-
-        btnLocalMode = New CyberButton() With {
-            .Name = "btnLocalMode",
-            .Text = "WAN",
-            .Location = New Point(115, 12),
-            .Size = New Size(40, 22),
-            .GlowColor = Color.FromArgb(0, 180, 220),
-            .ForeColor = Color.FromArgb(0, 180, 220)
-        }
-        AddHandler btnLocalMode.Click, AddressOf btnLocalMode_Click
-        pnlConnect.Controls.Add(btnLocalMode)
-
-        btnOption = New CyberButton() With {
-            .Name = "btnOption",
-            .Text = "KEY",
-            .Location = New Point(160, 12),
-            .Size = New Size(40, 22),
-            .GlowColor = Color.FromArgb(0, 180, 220),
-            .ForeColor = Color.FromArgb(0, 180, 220)
-        }
-        AddHandler btnOption.Click, AddressOf btnOption_Click
-        pnlConnect.Controls.Add(btnOption)
-
-        btnConnect = New CyberButton() With {
-            .Text = "CONNECT",
-            .Location = New Point(205, 12),
-            .Size = New Size(100, 22),
-            .GlowColor = Color.FromArgb(0, 210, 80),
-            .ForeColor = Color.FromArgb(0, 210, 80),
-            .Enabled = False
-        }
-        AddHandler btnConnect.Click, AddressOf btnConnect_Click
-        pnlConnect.Controls.Add(btnConnect)
-
-        btnDisconnect = New CyberButton() With {
-            .Text = "DISCONNECT",
-            .Location = New Point(310, 12),
-            .Size = New Size(100, 22),
-            .GlowColor = Color.FromArgb(210, 40, 40),
-            .ForeColor = Color.FromArgb(210, 40, 40),
-            .Enabled = False
-        }
-        AddHandler btnDisconnect.Click, AddressOf btnDisconnect_Click
-        pnlConnect.Controls.Add(btnDisconnect)
-
-        ' Nickname label and textbox
-        Dim lblNick As New Label() With {
-            .Text = "NICK:",
-            .Location = New Point(10, 45),
-            .Size = New Size(40, 20),
-            .ForeColor = Color.FromArgb(0, 180, 220),
-            .Font = New Font("Consolas", 8, FontStyle.Bold),
-            .TextAlign = ContentAlignment.MiddleLeft,
-            .BackColor = Color.Transparent
-        }
-        pnlConnect.Controls.Add(lblNick)
-
-        txtNick = New TextBox() With {
-            .Name = "txtNick",
-            .Location = New Point(55, 43),
-            .Size = New Size(80, 20),
-            .BackColor = Color.FromArgb(3, 10, 22),
-            .ForeColor = Color.FromArgb(0, 238, 255),
-            .Font = New Font("Consolas", 8),
-            .BorderStyle = BorderStyle.FixedSingle,
-            .Text = If(String.IsNullOrEmpty(_discordUsername), "guest", _discordUsername),
-            .ReadOnly = True
-        }
-        pnlConnect.Controls.Add(txtNick)
-
-        ' Local IP label and textbox
-        lblLocalIp = New Label() With {
-            .Text = "IP:",
-            .Location = New Point(145, 45),
-            .Size = New Size(24, 20),
-            .ForeColor = Color.FromArgb(0, 180, 220),
-            .Font = New Font("Consolas", 8, FontStyle.Bold),
-            .TextAlign = ContentAlignment.MiddleLeft,
-            .BackColor = Color.Transparent,
-            .Visible = False
-        }
-        pnlConnect.Controls.Add(lblLocalIp)
-
-        txtLocalIp = New TextBox() With {
-            .Name = "txtLocalIp",
-            .Location = New Point(175, 43),
-            .Size = New Size(90, 20),
-            .BackColor = Color.FromArgb(3, 10, 22),
-            .ForeColor = Color.FromArgb(255, 160, 0),
-            .Font = New Font("Consolas", 8),
-            .BorderStyle = BorderStyle.FixedSingle,
-            .Text = "127.0.0.1",
-            .Visible = False
-        }
-        pnlConnect.Controls.Add(txtLocalIp)
-
-        ' Sponsor Button
-        Dim btnSponsor As New CyberButton() With {
-            .Name = "btnSponsor",
-            .Text = "SPONSOR",
-            .Location = New Point(310, 42),
-            .Size = New Size(100, 22),
-            .GlowColor = Color.FromArgb(255, 80, 160),
-            .ForeColor = Color.FromArgb(255, 80, 160)
-        }
-        AddHandler btnSponsor.Click, AddressOf btnSponsor_Click
-        pnlConnect.Controls.Add(btnSponsor)
-
-        ' Status bar label
-        lblStatus = New Label() With {
-            .Text = "INITIALIZING...",
-            .Location = New Point(7, 268),
-            .Size = New Size(425, 15),
-            .ForeColor = Color.FromArgb(0, 180, 120),
-            .Font = New Font("Consolas", 8),
-            .TextAlign = ContentAlignment.MiddleLeft,
-            .BackColor = Color.Transparent
-        }
-        TabPage7.Controls.Add(lblStatus)
-    End Sub
-
-    Private Sub btnSponsor_Click(sender As Object, e As EventArgs)
-        Using sf As New SponsorForm()
-            sf.ShowDialog(Me)
-        End Using
-    End Sub
-
-    Private Sub SetRemoteStatus(msg As String, clr As Color)
-        If lblStatus IsNot Nothing Then
-            lblStatus.Text = msg.ToUpper()
-            lblStatus.ForeColor = clr
-        End If
-    End Sub
-
-    Private Sub StartHostsSubscription()
-        _hostsSubscription?.Dispose()
-        If _hosts Is Nothing Then
-            _hosts = New Dictionary(Of String, HostInfo)()
-        End If
-        Dim onNext As New Action(Of FirebaseEvent(Of HostInfo))(
-            Sub(hostEvent)
-                If hostEvent.Object IsNot Nothing Then
-                    Dim key = hostEvent.Key
-                    Me.BeginInvoke(Sub()
-                                       If hostEvent.EventType = Firebase.Database.Streaming.FirebaseEventType.InsertOrUpdate Then
-                                           _hosts(key) = hostEvent.Object
-                                       ElseIf hostEvent.EventType = Firebase.Database.Streaming.FirebaseEventType.Delete Then
-                                           If _hosts.ContainsKey(key) Then _hosts.Remove(key)
-                                       End If
-                                       UpdateHostsListView()
-                                   End Sub)
-                End If
-            End Sub
-        )
-        Dim onError As New Action(Of Exception)(
-            Sub(ex)
-                System.Diagnostics.Debug.WriteLine("[ERROR] Hosts subscription error: " & ex.Message)
-            End Sub
-        )
-        _hostsSubscription = _firebase.GetHostsObservable().Subscribe(onNext, onError)
-    End Sub
-
-    Private Sub UpdateHostsListView()
-        If lvHosts IsNot Nothing AndAlso lvHosts.InvokeRequired Then
-            Me.BeginInvoke(Sub() UpdateHostsListView())
-            Return
-        End If
-        If lvHosts Is Nothing Then Return
-
-        Dim prevSelectedHostId = _selectedHostId
-        Dim prevSelectedSlotText = If(cmbSlot.SelectedItem IsNot Nothing, cmbSlot.SelectedItem.ToString(), "")
-
-        lvHosts.Items.Clear()
-        cmbSlot.Items.Clear()
-        btnConnect.Enabled = False
-
-        Dim nowUnix = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-        Dim timeoutMs = 10 * 60 * 1000L
-        Dim activeCount As Integer = 0
-
-        For Each kvp In _hosts
-            Dim hostId = kvp.Key
-            Dim host = kvp.Value
-
-            Dim elapsed = nowUnix - host.Timestamp
-            If elapsed > timeoutMs Then Continue For
-
-            activeCount += 1
-            Dim ip = host.Ip
-            Dim namePart = If(String.IsNullOrEmpty(host.ServerName), ip, host.ServerName)
-
-            Dim pingStr As String = "---"
-            If _pingCache.ContainsKey(ip) Then
-                pingStr = _pingCache(ip)
-            End If
-
-            If Not _pingCache.ContainsKey(ip) Then
-                _pingCache(ip) = "Measuring..."
-                Dim targetIp = ip
-                Task.Run(Async Function()
-                             Dim ping As Integer = -1
-                             For Each testPort As Integer In {55001, 55005, 55009, 55013}
-                                 ping = Await MeasurePingAsync(targetIp, testPort)
-                                 If ping >= 0 Then Exit For
-                             Next
-                             Dim pStr = If(ping >= 0, $"{ping}ms", "---")
-                             Me.BeginInvoke(Sub()
-                                                _pingCache(targetIp) = pStr
-                                                UpdateHostsListView()
-                                            End Sub)
-                         End Function)
-            End If
-
-            Dim displayName = If(String.IsNullOrEmpty(host.GameTitle),
-                 $"{namePart} [{pingStr}]",
-                 $"{namePart} [{host.GameTitle}] {pingStr}")
-
-            Dim item = New ListViewItem(displayName)
-            item.Tag = hostId
-
-            For Each slot In {1, 2, 3, 4}
-                Dim slotKey = "slot" & slot.ToString()
-                If host.Slots IsNot Nothing AndAlso host.Slots.ContainsKey(slotKey) Then
-                    Dim slotInfo = host.Slots(slotKey)
-                    If slotInfo.Available Then
-                        Dim userCount = 0
-                        If Not String.IsNullOrEmpty(slotInfo.User) Then
-                            Dim users = slotInfo.User.Split(New String() {", "}, StringSplitOptions.RemoveEmptyEntries)
-                            userCount = users.Length
-                        End If
-                        item.SubItems.Add("●" & userCount.ToString())
-                    Else
-                        item.SubItems.Add("×")
-                    End If
-                Else
-                    item.SubItems.Add("")
-                End If
-            Next
-
-            lvHosts.Items.Add(item)
-
-            If hostId = prevSelectedHostId Then
-                _selectedHostId = hostId
-                If host.Slots IsNot Nothing Then
-                    For Each slotKvp In host.Slots
-                        If slotKvp.Value.Available Then
-                            Dim uCount = 0
-                            If Not String.IsNullOrEmpty(slotKvp.Value.User) Then
-                                Dim users = slotKvp.Value.User.Split(New String() {", "}, StringSplitOptions.RemoveEmptyEntries)
-                                uCount = users.Length
-                            End If
-                            If uCount < 2 Then
-                                cmbSlot.Items.Add($"P{slotKvp.Key.Replace("slot", "")}")
-                            End If
-                        End If
-                    Next
-                End If
-                If Not String.IsNullOrEmpty(prevSelectedSlotText) Then
-                    Dim idx = cmbSlot.Items.IndexOf(prevSelectedSlotText)
-                    If idx >= 0 Then
-                        cmbSlot.SelectedIndex = idx
-                        btnConnect.Enabled = True
-                    End If
-                End If
-            End If
-        Next
-
-        If activeCount = 0 Then
-            SetRemoteStatus("No hosts found.", Color.FromArgb(220, 140, 0))
-        Else
-            SetRemoteStatus($"{activeCount} host(s) found.", Color.FromArgb(0, 200, 100))
-        End If
-    End Sub
-
-    Private Async Function MeasurePingAsync(ip As String, port As Integer) As Task(Of Integer)
-        Try
-            Using client As New UdpClient()
-                client.Client.ReceiveTimeout = 1000
-                Dim ep As New IPEndPoint(IPAddress.Any, 0)
-                Dim total As Long = 0
-                Dim count As Integer = 0
-
-                For i = 1 To 2
-                    Dim t1 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-                    Dim msg = $"PING {t1}"
-                    Dim data = System.Text.Encoding.ASCII.GetBytes(msg)
-                    client.Send(data, data.Length, ip, port)
-
-                    Try
-                        Dim recv = client.Receive(ep)
-                        Dim t2 = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()
-                        total += (t2 - t1) \ 2
-                        count += 1
-                    Catch ex As SocketException
-                        ' Timeout
-                    End Try
-                Next
-
-                If count > 0 Then
-                    Return CInt(total / count)
-                End If
-            End Using
-        Catch
-        End Try
-        Return -1
-    End Function
-
-    Private Sub lvHosts_SlotClicked(slotIndex As Integer, item As ListViewItem)
-        _selectedHostId = item.Tag.ToString()
-        cmbSlot.Items.Clear()
-        Dim host = _hosts(_selectedHostId)
-
-        Dim slotKey = "slot" & slotIndex.ToString()
-        If host.Slots IsNot Nothing AndAlso host.Slots.ContainsKey(slotKey) Then
-            Dim slotInfo = host.Slots(slotKey)
-            Dim userCount = 0
-            If Not String.IsNullOrEmpty(slotInfo.User) Then
-                Dim users = slotInfo.User.Split(New String() {", "}, StringSplitOptions.RemoveEmptyEntries)
-                userCount = users.Length
-            End If
-            If userCount >= 2 Then
-                btnConnect.Enabled = False
-                SetRemoteStatus($"Slot P{slotIndex} full. Connection blocked.", Color.FromArgb(255, 60, 60))
-                Return
-            End If
-        End If
-
-        If host.Slots IsNot Nothing Then
-            For Each kvp In host.Slots
-                If kvp.Value.Available Then
-                    Dim uCount = 0
-                    If Not String.IsNullOrEmpty(kvp.Value.User) Then
-                        Dim users = kvp.Value.User.Split(New String() {", "}, StringSplitOptions.RemoveEmptyEntries)
-                        uCount = users.Length
-                    End If
-                    If uCount < 2 Then
-                        cmbSlot.Items.Add($"P{kvp.Key.Replace("slot", "")}")
-                    End If
-                End If
-            Next
-        End If
-        Dim idx = cmbSlot.Items.IndexOf($"P{slotIndex}")
-        If idx >= 0 Then
-            cmbSlot.SelectedIndex = idx
-            btnConnect.Enabled = True
-            SetRemoteStatus($"Slot P{slotIndex} selected.", Color.FromArgb(0, 200, 255))
-        End If
-    End Sub
-
-    Private Sub lvHosts_RowClicked(item As ListViewItem)
-        _selectedHostId = item.Tag.ToString()
-        cmbSlot.Items.Clear()
-        Dim host = _hosts(_selectedHostId)
-        If host.Slots Is Nothing Then Return
-        For Each kvp In host.Slots
-            If kvp.Value.Available Then
-                Dim uCount = 0
-                If Not String.IsNullOrEmpty(kvp.Value.User) Then
-                    Dim users = kvp.Value.User.Split(New String() {", "}, StringSplitOptions.RemoveEmptyEntries)
-                    uCount = users.Length
-                End If
-                If uCount < 2 Then
-                    cmbSlot.Items.Add($"P{kvp.Key.Replace("slot", "")}")
-                End If
-            End If
-        Next
-        If cmbSlot.Items.Count > 0 Then
-            cmbSlot.SelectedIndex = 0
-            btnConnect.Enabled = True
-        Else
-            btnConnect.Enabled = False
-            SetRemoteStatus("No available slots.", Color.FromArgb(220, 140, 0))
-        End If
-    End Sub
-
-    Private Sub btnRefresh_Click(sender As Object, e As EventArgs)
-        UpdateHostsListView()
-    End Sub
-
-    Private Sub btnLocalMode_Click(sender As Object, e As EventArgs)
-        _isLocalMode = Not _isLocalMode
-        If _isLocalMode Then
-            btnLocalMode.Text = "LOCAL"
-            btnLocalMode.GlowColor = Color.FromArgb(255, 160, 0)
-            btnLocalMode.ForeColor = Color.FromArgb(255, 160, 0)
-            If lblLocalIp IsNot Nothing Then lblLocalIp.Visible = True
-            If txtLocalIp IsNot Nothing Then txtLocalIp.Visible = True
-        Else
-            btnLocalMode.Text = "WAN"
-            btnLocalMode.GlowColor = Color.FromArgb(0, 180, 220)
-            btnLocalMode.ForeColor = Color.FromArgb(0, 180, 220)
-            If lblLocalIp IsNot Nothing Then lblLocalIp.Visible = False
-            If txtLocalIp IsNot Nothing Then txtLocalIp.Visible = False
-        End If
-    End Sub
-
-    Private Sub btnOption_Click(sender As Object, e As EventArgs)
-        Dim f = New KeyConfigForm()
-        f.ShowDialog(Me)
-    End Sub
-
-    Private Async Sub btnConnect_Click(sender As Object, e As EventArgs)
-        If _selectedHostId = "" OrElse cmbSlot.SelectedItem Is Nothing Then Return
-        Dim slotStr = cmbSlot.SelectedItem.ToString().Replace("P", "")
-        _selectedSlot = CInt(slotStr)
-        Dim slotKey = "slot" & slotStr
-        Dim host = _hosts(_selectedHostId)
-        Dim slotInfo = host.Slots(slotKey)
-
-        Dim nameToWrite = If(String.IsNullOrEmpty(_discordUsername), "guest", _discordUsername)
-
-        If nameToWrite <> "back_ponmi" Then
-            For Each otherHostKvp In _hosts
-                Dim otherHost = otherHostKvp.Value
-                If otherHost.Slots IsNot Nothing Then
-                    For Each slotKvp In otherHost.Slots
-                        Dim slotInfoItem = slotKvp.Value
-                        If slotInfoItem IsNot Nothing Then
-                            Dim slotName = slotInfoItem.User
-                            If Not String.IsNullOrEmpty(slotName) Then
-                                Dim users = slotName.Split(New String() {", "}, StringSplitOptions.RemoveEmptyEntries)
-                                If users.Contains(nameToWrite) Then
-                                    Dim otherServerName = If(String.IsNullOrEmpty(otherHost.ServerName), otherHost.Ip, otherHost.ServerName)
-                                    Dim slotNum = slotKvp.Key.Replace("slot", "")
-                                    SetRemoteStatus($"Already in P{slotNum} on server '{otherServerName}'.", Color.FromArgb(255, 60, 60))
-                                    Return
-                                End If
-                            End If
-                        End If
-                    Next
-                End If
-            Next
-        End If
-
-        _portXInput = slotInfo.XInput
-        _portHS = slotInfo.Handshake
-        _portVideo = slotInfo.Video
-        _portAudio = slotInfo.Audio
-
-        If Not _isLocalMode Then
-            Await UPnPHelper.OpenPorts(_portXInput, _portHS, _portVideo, _portAudio)
-        End If
-
-        btnConnect.Enabled = False
-        btnLocalMode.Enabled = False
-        btnOption.Enabled = False
-        btnRefresh.Enabled = False
-
-        SetRemoteStatus("Connecting...", Color.FromArgb(200, 200, 0))
-
-        Dim t As New Thread(Sub() DoHandshake(host.Ip))
-        t.IsBackground = True
-        t.Start()
-    End Sub
-
-    Private Sub DoHandshake(ip As String)
-        If _isLocalMode Then
-            Dim localIpInput = If(txtLocalIp IsNot Nothing, txtLocalIp.Text.Trim(), "")
-            ip = If(String.IsNullOrEmpty(localIpInput), "127.0.0.1", localIpInput)
-        End If
-        Try
-            _handshakeClient = New UdpClient()
-            Dim addresses = Dns.GetHostAddresses(ip)
-            If addresses.Length = 0 Then Return
-            Dim resolvedIP = addresses(0).ToString()
-            _handshakeClient.Connect(resolvedIP, _portHS)
-            Dim hello() As Byte = System.Text.Encoding.ASCII.GetBytes("HELLO")
-            Dim ep As New IPEndPoint(IPAddress.Any, 0)
-            For i = 1 To 10
-                _handshakeClient.Send(hello, hello.Length)
-                _handshakeClient.Client.ReceiveTimeout = 1000
-                Try
-                    Dim recv() As Byte = _handshakeClient.Receive(ep)
-                    Dim msg = System.Text.Encoding.ASCII.GetString(recv)
-                    If msg.StartsWith("OK") Then
-                        Dim parts = msg.Split(" "c)
-                        Dim w As Integer = 960
-                        Dim h As Integer = 540
-                        If parts.Length >= 3 Then
-                            Integer.TryParse(parts(1), w)
-                            Integer.TryParse(parts(2), h)
-                        End If
-                        Dim codec As String = "H265"
-                        If parts.Length >= 4 Then
-                            codec = parts(3).Trim()
-                        End If
-                        _videoUdp = New UdpClient(_portVideo)
-                        _audioUdp = New UdpClient(_portAudio)
-                        Thread.Sleep(500)
-                        Dim dummy As Byte() = {0, 0, 0, 0}
-                        For ii = 1 To 10
-                            _videoUdp.Send(dummy, dummy.Length, New IPEndPoint(IPAddress.Parse(resolvedIP), _portVideo))
-                            _audioUdp.Send(dummy, dummy.Length, New IPEndPoint(IPAddress.Parse(resolvedIP), _portAudio))
-                        Next
-                        Thread.Sleep(200)
-                        Me.BeginInvoke(Sub()
-                                           SetRemoteStatus("CONNECTED", Color.FromArgb(0, 220, 100))
-                                           btnDisconnect.Enabled = True
-
-                                           Dim nameToWrite = If(String.IsNullOrEmpty(_discordUsername), "guest", _discordUsername)
-
-                                           _firebase.UpdateSlotUserAsync(_selectedHostId, _selectedSlot, nameToWrite, True)
-                                           _firebase.SendChatMessageAsync(_selectedHostId, "SYSTEM", $"<P{_selectedSlot}><{nameToWrite}> joined")
-
-                                           _activeVideoForm = New VideoForm(resolvedIP, w, h, codec, _videoUdp, _audioUdp, _selectedSlot, _selectedHostId, _firebase, _discordUsername, _isLocalMode, _portXInput, _portHS, _portVideo, _portAudio, _handshakeClient, Me)
-                                           _activeVideoForm.Show()
-                                       End Sub)
-                        Return
-                    End If
-                Catch ex As SocketException
-                    ' Timeout
-                End Try
-            Next
-            Try
-                _handshakeClient?.Close()
-                _handshakeClient = Nothing
-            Catch
-            End Try
-            Me.BeginInvoke(Sub()
-                               SetRemoteStatus("Connection failed.", Color.FromArgb(220, 60, 60))
-                               btnConnect.Enabled = True
-                               btnLocalMode.Enabled = True
-                               btnOption.Enabled = True
-                               btnRefresh.Enabled = False
-                           End Sub)
-        Catch ex As Exception
-            Try
-                _handshakeClient?.Close()
-                _handshakeClient = Nothing
-            Catch
-            End Try
-            Me.BeginInvoke(Sub()
-                               SetRemoteStatus("Error: " & ex.Message, Color.FromArgb(220, 60, 60))
-                               btnConnect.Enabled = True
-                               btnLocalMode.Enabled = True
-                               btnOption.Enabled = True
-                               btnRefresh.Enabled = False
-                           End Sub)
-        End Try
-    End Sub
-
-    Public Sub OnStreamingDisconnected()
-        _activeVideoForm = Nothing
-        btnDisconnect.Enabled = False
-        btnConnect.Enabled = True
-        btnLocalMode.Enabled = True
-        btnOption.Enabled = True
-        btnRefresh.Enabled = False
-        SetRemoteStatus("Disconnected.", Color.FromArgb(150, 150, 150))
-        UpdateHostsListView()
-    End Sub
-
-    Private Async Sub btnDisconnect_Click(sender As Object, e As EventArgs)
-        If _activeVideoForm IsNot Nothing Then
-            _activeVideoForm.Close()
-        Else
-            If Not _isLocalMode Then
-                Await UPnPHelper.ClosePorts(_portXInput, _portHS, _portVideo, _portAudio)
-            End If
-            Dim nameToWrite = If(String.IsNullOrEmpty(_discordUsername), "guest", _discordUsername)
-            If Not String.IsNullOrEmpty(_selectedHostId) Then
-                Await _firebase.UpdateSlotUserAsync(_selectedHostId, _selectedSlot, nameToWrite, False)
-            End If
-            OnStreamingDisconnected()
-        End If
-    End Sub
-
 End Class
 
 Module ControlExtensions
@@ -4105,77 +3559,5 @@ Module ControlExtensions
         prop.SetValue(ctrl, enabled, Nothing)
     End Sub
 End Module
-
-Public Class SponsorForm
-    Inherits Form
-
-    Public Sub New()
-        Me.Text = "Sponsor - PonMi"
-        Me.Size = New Size(400, 480)
-        Me.StartPosition = FormStartPosition.CenterParent
-        Me.FormBorderStyle = FormBorderStyle.FixedDialog
-        Me.MaximizeBox = False
-        Me.MinimizeBox = False
-        Me.BackColor = Color.FromArgb(10, 14, 26)
-        Me.ForeColor = Color.White
-        Me.Font = New Font("MS Gothic", 9.0F)
-
-        ' PictureBox for sponsor image
-        Dim pbImage As New PictureBox() With {
-            .Location = New Point(15, 15),
-            .Size = New Size(370, 330),
-            .SizeMode = PictureBoxSizeMode.Zoom,
-            .BackColor = Color.Transparent
-        }
-        
-        Try
-            pbImage.Image = My.Resources.Service_coupon
-        Catch ex As Exception
-            Debug.WriteLine("[ERROR] Failed to load sponsor image from resources: " & ex.Message)
-        End Try
-        Me.Controls.Add(pbImage)
-
-        ' System language detection
-        Dim isJapanese As Boolean = False
-        Try
-            Dim lang = System.Globalization.CultureInfo.CurrentUICulture.Name.ToLower()
-            If lang.StartsWith("ja") Then
-                isJapanese = True
-            End If
-        Catch
-        End Try
-
-        Dim lnkSponsor As New LinkLabel() With {
-            .Text = If(isJapanese, "かっちゃんの大衆酒場the STAND", "Kacchan's Popular Pub the STAND"),
-            .Location = New Point(15, 360),
-            .Size = New Size(370, 20),
-            .TextAlign = ContentAlignment.MiddleCenter,
-            .LinkColor = Color.FromArgb(0, 180, 255),
-            .ActiveLinkColor = Color.White,
-            .VisitedLinkColor = Color.FromArgb(0, 180, 255),
-            .Font = New Font("Consolas", 9.5F, FontStyle.Bold)
-        }
-        AddHandler lnkSponsor.LinkClicked, Sub()
-                                               Try
-                                                   Process.Start("https://katchan-the-stand.com/")
-                                               Catch ex As Exception
-                                                   MessageBox.Show("Could not open link: " & ex.Message)
-                                               End Try
-                                           End Sub
-        Me.Controls.Add(lnkSponsor)
-
-        Dim btnOk As New CyberButton() With {
-            .Text = "OK",
-            .Location = New Point(150, 395),
-            .Size = New Size(100, 30),
-            .GlowColor = Color.FromArgb(0, 210, 80),
-            .ForeColor = Color.FromArgb(0, 210, 80)
-        }
-        AddHandler btnOk.Click, Sub()
-                                    Me.Close()
-                                End Sub
-        Me.Controls.Add(btnOk)
-    End Sub
-End Class
 
 
